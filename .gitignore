@@ -7,6 +7,7 @@ __pycache__/
 *.pyc
 .venv-modelscope-games/
 .venv-test-*/
+.venv/
 _vizdoom.ini
 
 # Agents
@@ -40,6 +41,7 @@ code/chapter01_cartpole/output/*.png
 !code/chapter01_cartpole/output/training_metrics_seed42.csv
 code/**/geometry_dataset/
 .claude/*
+notebooks/*artifacts
 
 # Debug scripts for textbook writing
 debug/

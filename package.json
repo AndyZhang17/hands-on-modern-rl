@@ -44,7 +44,7 @@
     "gray-matter": "^4.0.3",
     "markdown-it": "^14.2.0",
     "prettier": "^3.7.4",
-    "puppeteer-core": "^24.42.0",
+    "puppeteer-core": "^25.8.0",
     "vue-eslint-parser": "^9.4.3"
   },
   "dependencies": {
