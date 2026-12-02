@@ -129,9 +129,13 @@ def collect_episode(policy, env):
 
     done = False
     truncated = False
+    # **** state[t]
+    # **** action[t] <- PolicyNetwork_sample(state[t])
+    # **** reward[t], state[t+1], done[t+1], truncated[t+1] <- Env_step(action[t])
 
     while not (done or truncated):
         # Convert the state to a tensor
+        # **** state[t]
         state_tensor = torch.FloatTensor(state).unsqueeze(0)  # Add the batch dimension
 
         # Get the action probability distribution
@@ -140,16 +144,21 @@ def collect_episode(policy, env):
 
         # Sample an action from the probability distribution (key to exploration! not argmax)
         dist = torch.distributions.Categorical(probs)
+        # **** action[t] <- state[t]
         action = dist.sample().item()
 
         # Execute the action and observe the result
+        # **** reward[t], state[t+1] <- Env_step(action[t])
         next_state, reward, done, truncated, _ = env.step(action)
 
-        # Store the transition data
+        # Store the transition data [t]
         states.append(state)
         actions.append(action)
         rewards.append(reward)
 
+        # Store the transition data [t+1]
+        # done
+        # truncated
         state = next_state
 
     episode_reward = sum(rewards)

@@ -240,6 +240,7 @@ def train_reinforce_with_baseline(num_episodes=500, gamma=0.99, lr=1e-3):
 
     episode_rewards = []
     gradient_estimates = []  # Record gradient estimates
+    value_losses = []
 
     for episode in range(num_episodes):
         # Collect a trajectory
@@ -282,6 +283,8 @@ def train_reinforce_with_baseline(num_episodes=500, gamma=0.99, lr=1e-3):
         with torch.no_grad():
             grad_estimate = (log_probs * advantages).mean().item()
             gradient_estimates.append(grad_estimate)
+            value_loss = nn.MSELoss()(values, returns_t).item()
+            value_losses.append(value_loss)
 
         policy_optimizer.zero_grad()
         policy_loss.backward()
@@ -291,10 +294,12 @@ def train_reinforce_with_baseline(num_episodes=500, gamma=0.99, lr=1e-3):
 
         if (episode + 1) % 100 == 0:
             avg = np.mean(episode_rewards[-50:])
-            print(f"  [Value Baseline] Episode {episode+1:4d} | Last-50 avg: {avg:6.1f}")
+            print(
+                f"  [Value Baseline] Episode {episode+1:4d} | Last-50 avg: {avg:6.1f}"
+            )
 
     env.close()
-    return episode_rewards, gradient_estimates
+    return episode_rewards, gradient_estimates, value_losses
 
 
 # ==========================================
@@ -311,6 +316,7 @@ def run_comparison():
     num_episodes = 500
     gamma = 0.99
     lr = 1e-3
+    show_plots = False  # when False, only save the plots
 
     print("=" * 60)
     print("  REINFORCE variance reduction comparison experiment")
@@ -328,9 +334,10 @@ def run_comparison():
 
     # ---------- Experiment 2: REINFORCE + Value Baseline ----------
     print("\n[Experiment 2] Training REINFORCE + Value Baseline...")
-    baseline_rewards, baseline_grads = train_reinforce_with_baseline(
+    baseline_rewards, baseline_grads, value_losses = train_reinforce_with_baseline(
         num_episodes=num_episodes, gamma=gamma, lr=lr
     )
+    print("\n[CHANGE]")
 
     # ---------- Variance statistics comparison ----------
     print("\n" + "=" * 60)
@@ -341,28 +348,55 @@ def run_comparison():
     baseline_grad_var = np.var(baseline_grads)
 
     print(f"  Vanilla REINFORCE gradient estimate variance: {vanilla_grad_var:.6f}")
-    print(f"  REINFORCE+Value Baseline gradient estimate variance: {baseline_grad_var:.6f}")
+    print(
+        f"  REINFORCE+Value Baseline gradient estimate variance: {baseline_grad_var:.6f}"
+    )
 
     if vanilla_grad_var > 0:
         ratio = vanilla_grad_var / max(baseline_grad_var, 1e-10)
         print(f"  Variance ratio (Vanilla/Value Baseline): {ratio:.2f}x")
-        print(f"  Value Baseline reduces variance to {1/ratio*100:.1f}% of the original")
+        print(
+            f"  Value Baseline reduces variance to {1/ratio*100:.1f}% of the original"
+        )
 
-    print(f"\n  Vanilla REINFORCE last-50-episode avg: {np.mean(vanilla_rewards[-50:]):.1f}")
-    print(f"  REINFORCE+Value Baseline last-50-episode avg: {np.mean(baseline_rewards[-50:]):.1f}")
+    print(
+        f"\n  Vanilla REINFORCE last-50-episode avg: {np.mean(vanilla_rewards[-50:]):.1f}"
+    )
+    print(
+        f"  REINFORCE+Value Baseline last-50-episode avg: {np.mean(baseline_rewards[-50:]):.1f}"
+    )
     print("=" * 60)
 
     # ---------- Comparison plot 1: reward curve ----------
-    plot_reward_comparison(vanilla_rewards, baseline_rewards, window=50)
+    plot_reward_comparison(
+        vanilla_rewards, baseline_rewards, window=50, show=show_plots
+    )
 
     # ---------- Comparison plot 2: variance comparison ----------
-    plot_variance_comparison(vanilla_grads, baseline_grads, window=50)
+    plot_variance_comparison(vanilla_grads, baseline_grads, window=50, show=show_plots)
+    plot_array(value_losses, "value network mse", ma_window=50, show=show_plots)
 
 
 # ==========================================
 # Part 7: Plot the reward comparison curve
 # ==========================================
-def plot_reward_comparison(vanilla_rewards, baseline_rewards, window=50):
+def plot_array(values, title, ma_window=50, show=True):
+    fig, ax = plt.subplots(figsize=(10, 5))
+    values_avg = [
+        np.mean(values[max(0, i - ma_window + 1) : i + 1]) for i in range(len(values))
+    ]
+    ax.plot(values, color="crimson", alpha=0.2)
+    ax.plot(values_avg, color="crimson", linewidth=2.0)
+    ax.set_xlabel("Training episode", fontsize=12)
+    ax.set_title(title, fontsize=14)
+    filename = f"reinforce_baseline_{title.replace(' ', '_')}.png"
+    plt.savefig(f"output/{filename}", dpi=150, bbox_inches="tight")
+    print(f"  {title} plot saved to output/{filename}")
+    if show:
+        plt.show()
+
+
+def plot_reward_comparison(vanilla_rewards, baseline_rewards, window=50, show=True):
     """
     Plot the reward curve comparison between the two experiments
 
@@ -395,13 +429,14 @@ def plot_reward_comparison(vanilla_rewards, baseline_rewards, window=50):
     plt.tight_layout()
     plt.savefig('output/reinforce_baseline_reward_comparison.png', dpi=150, bbox_inches='tight')
     print("  Reward comparison plot saved to output/reinforce_baseline_reward_comparison.png")
-    plt.show()
+    if show:
+        plt.show()
 
 
 # ==========================================
 # Part 8: Plot the variance comparison chart
 # ==========================================
-def plot_variance_comparison(vanilla_grads, baseline_grads, window=50):
+def plot_variance_comparison(vanilla_grads, baseline_grads, window=50, show=True):
     """
     Plot the moving-window comparison of gradient estimate variance
 
@@ -448,7 +483,8 @@ def plot_variance_comparison(vanilla_grads, baseline_grads, window=50):
     plt.tight_layout()
     plt.savefig('output/reinforce_baseline_variance_comparison.png', dpi=150, bbox_inches='tight')
     print("  Variance comparison plot saved to output/reinforce_baseline_variance_comparison.png")
-    plt.show()
+    if show:
+        plt.show()
 
 
 # ==========================================

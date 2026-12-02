@@ -121,7 +121,10 @@ V^{\pi}(s)
 \end{aligned}
 $$
 where $<S, A, P, R, \gamma>$ are all linked together. Note that we averaged over action probabilities and transition probabilities.
-* **Advantage Function**, how much better action $a$ is than the average actions: $A^{\pi}(s, a) = Q^{\pi}(s, a) - V^{\pi}(s)$
+* **Advantage**, how much better action $a$ is than the average actions: $A^{\pi}(s, a) = Q^{\pi}(s, a) - V^{\pi}(s)$
+$$
+Q(s, a) = V(s) + A(s, a) \text{ ... action value decomposed}
+$$
 
 ## Bellman Optimality Equation
 * no policy needed, $a \sim \pi(\cdot | s)$ is replaced by $\max$. More accurately:

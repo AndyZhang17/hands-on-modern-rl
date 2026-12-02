@@ -68,3 +68,5 @@ swanlog/
 
 # Qoder local skills
 .qoder/
+
+.vscode
